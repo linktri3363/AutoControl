@@ -136,8 +136,8 @@ function updaters.maneuver(self, type)
     end
     burden.threshold = 30
     for k, v in pairs(equipment) do
-        item = windower.ffxi.get_items(v[k .. "_bag"], v[k])
-        if thresholdModifiers[item.id] then
+        local item = windower.ffxi.get_items(v[k .. "_bag"], v[k])
+        if item and thresholdModifiers[item.id] then
             burden.threshold = burden.threshold + thresholdModifiers[item.id]
         end
     end
@@ -182,7 +182,7 @@ function burden.update_decay_rate()
                 count = count + 1
             end
         end
-        burden.decay_rate = count_to_decay_rate[count];
+        burden.decay_rate = count_to_decay_rate[math.min(count, 3)]
     else
         burden.decay_rate = 1
     end

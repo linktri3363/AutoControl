@@ -27,7 +27,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 
 _addon.name = 'autocontrol'
-_addon.version = '2.0.5'
+_addon.version = '2.1.0'
 _addon.author = 'Nitrous (Shiva)'
 _addon.commands = {'autocontrol','acon'}
 
@@ -121,6 +121,15 @@ maneuver_hints = {
     skillup      = 'Skill-up - Water (Percolator), Light, Light',
 }
 
+function is_pup()
+    local player = windower.ffxi.get_player()
+    if not player or player.main_job_id ~= 18 then
+        error('You are not on Puppetmaster.')
+        return false
+    end
+    return true
+end
+
 function show_maneuver_hint(autoset)
     local hint = maneuver_hints[autoset:lower()]
     if hint then
@@ -129,7 +138,10 @@ function show_maneuver_hint(autoset)
 end
 
 function attach_set(autoset)
-    if windower.ffxi.get_player().main_job_id ~= 18 or not settings.autosets[autoset] then
+    autoset = autoset:lower()
+    if not is_pup() then return end
+    if not settings.autosets[autoset] or autoset == 'default' then
+        error('No set named ' .. autoset .. '. //acon setlist shows your sets.')
         return
     end
     if settings.autosets[autoset]:map(string.lower):equals(get_current_autoset():map(string.lower)) then
@@ -139,14 +151,14 @@ function attach_set(autoset)
     end
    
     local playermob = windower.ffxi.get_mob_by_index(windower.ffxi.get_player().index)
-    if playermob.pet_index and playermob.pet_index ~= 0 then 
+    if playermob and playermob.pet_index and playermob.pet_index ~= 0 then
         local recast = windower.ffxi.get_ability_recasts()[recast_ids.deactivate]
         if recast == 0 then
             windower.send_command('input /pet "Deactivate" <me>')
             log('Deactivating ' .. windower.ffxi.get_mjob_data().name .. '.')
             windower.send_command('@wait 2;lua i autocontrol attach_set '..autoset)
         elseif recast then
-            error('Deactivate on cooldown wait ' .. (recast / 60) .. ' seconds and try again')
+            error('Deactivate is on cooldown. Wait ' .. math.ceil(recast) .. ' seconds and try again.')
         end
     else
         windower.ffxi.reset_attachments()
@@ -155,50 +167,42 @@ function attach_set(autoset)
     end
 end
 
-function set_attachments_from_autoset(autoset,slot)
-    if slot == 'head' then
-        local tempHead = settings.autosets[autoset].head:lower()
-        if tempHead then
-            for att in atts:it() do
-                if att.name:lower() == tempHead and att.id > 5000 then
-                    windower.ffxi.set_attachment(att.id)
-                    break
-                end
-            end
-        end
-        coroutine.schedule(set_attachments_from_autoset:prepare(autoset, 'frame'), 0.5)
-    elseif slot == 'frame' then
-        local tempFrame = settings.autosets[autoset].frame:lower()
-        if tempFrame then
-            for att in atts:it() do
-                if att.name:lower() == tempFrame and att.id > 5000 then
-                    windower.ffxi.set_attachment(att.id)
-                    break
-                end
-            end
-        end
-        coroutine.schedule(set_attachments_from_autoset:prepare(autoset, '1'), 0.5)
+-- Item id for an attachment, head or frame name (case-insensitive). nil if unknown.
+function attachment_id(name)
+    if type(name) ~= 'string' then return nil end
+    name = name:lower():match('^%s*(.-)%s*$')
+    if name == '' then return nil end
+    for att in atts:it() do
+        if att.id > 5000 and att.name:lower() == name then return att.id end
+    end
+    return nil
+end
+
+-- Equips head, frame, then slots 1-12, one every 0.5s. Missing entries are skipped
+-- (fixed: a set with an empty slot, or no head/frame, used to crash halfway through).
+function set_attachments_from_autoset(autoset, slot)
+    local set = settings.autosets[autoset]
+    if not set then return end
+    if slot == 'head' or slot == 'frame' then
+        local id = attachment_id(set[slot])
+        if id then windower.ffxi.set_attachment(id)
+        elseif set[slot] then error('Unknown ' .. slot .. ': ' .. tostring(set[slot])) end
+        coroutine.schedule(set_attachments_from_autoset:prepare(autoset, slot == 'head' and 'frame' or 1), 0.5)
+        return
+    end
+    slot = tonumber(slot)
+    local name = set['slot' .. tostring(slot):zfill(2)]
+    local id = attachment_id(name)
+    if id then windower.ffxi.set_attachment(id, slot)
+    elseif name then error('Unknown attachment in slot ' .. slot .. ': ' .. tostring(name)) end
+
+    if slot < 12 then
+        coroutine.schedule(set_attachments_from_autoset:prepare(autoset, slot + 1), id and 0.5 or 0)
     else
-        local tempname = settings.autosets[autoset]['slot' .. tostring(slot):zfill(2)]:lower()
-        if tempname then
-            for att in atts:it() do
-                if att.name:lower() == tempname and att.id > 5000 then
-                    windower.ffxi.set_attachment(att.id, tonumber(slot))
-                    break
-                end
-            end
-        end
-    
-        if tonumber(slot) < 12 then
-            coroutine.schedule(set_attachments_from_autoset:prepare(autoset, slot + 1), 0.5)
-        else
-            log(windower.ffxi.get_mjob_data().name..' has been equipped with the '..autoset..' set.')
-            show_maneuver_hint(autoset)
-            if petlessZones:contains(windower.ffxi.get_info().zone) then 
-                return
-            else
-                coroutine.schedule(activate_puppet, 0.5)
-            end
+        log(windower.ffxi.get_mjob_data().name..' has been equipped with the '..autoset..' set.')
+        show_maneuver_hint(autoset)
+        if not petlessZones:contains(windower.ffxi.get_info().zone) then
+            coroutine.schedule(activate_puppet, 0.5)
         end
     end
 end
@@ -221,68 +225,82 @@ function activate_puppet()
     end
 end
 
+-- The automaton's current head, frame and attachments as a set table (names, lowercase).
+-- Fixed: empty slots (0) or unknown ids no longer error.
 function get_current_autoset()
-    if windower.ffxi.get_player().main_job_id == 18 then
-        local autoTable = T{}
-        local mjob_data = windower.ffxi.get_mjob_data()
-        local tmpTable = mjob_data.attachments
-        for i = 1, 12 do
-            local t = ''
-            if tmpTable[i] then
-                if i < 10 then
-                    t = '0'
-                end
-                autoTable['slot' .. tostring(i):zfill(2)] = atts[tmpTable[i]].name:lower()
-            end
-        end
-        autoTable.head = atts[mjob_data.head].name:lower()
-        autoTable.frame = atts[mjob_data.frame].name:lower()
-        return autoTable
+    if not is_pup() then return nil end
+    local autoTable = T{}
+    local mjob_data = windower.ffxi.get_mjob_data()
+    local function name(id) return id and id ~= 0 and atts[id] and atts[id].name:lower() or nil end
+    for i = 1, 12 do
+        autoTable['slot' .. tostring(i):zfill(2)] = name(mjob_data.attachments and mjob_data.attachments[i])
     end
+    autoTable.head = name(mjob_data.head)
+    autoTable.frame = name(mjob_data.frame)
+    return autoTable
 end
 
 function save_set(setname)
+    setname = setname:lower()
     if setname == 'default' then 
         error('Please choose a name other than default.') 
         return 
     end
 
-    settings.autosets[setname] = get_current_autoset()
+    local current = get_current_autoset()
+    if not current then return end
+    settings.autosets[setname] = current
     config.save(settings, 'all')
     notice('Set '..setname..' saved.')
+end
+
+-- //acon add <slot> <attachment>: equip one attachment (automaton must be deactivated).
+-- Fixed: this command called a function that didn't exist.
+function add_attachment(name, slot)
+    slot = tonumber(slot)
+    if not slot or slot < 1 or slot > 12 then error('Slot must be 1-12.') return end
+    local id = attachment_id(name)
+    if not id then error('Unknown attachment: ' .. name) return end
+    windower.ffxi.set_attachment(id, slot)
+    log('Set slot ' .. slot .. ' to ' .. atts[id].name .. '.')
 end
 
 function get_autoset_list()
     log('Listing sets:')
     for key,_ in pairs(settings.autosets) do
         if key ~= 'default' then
-            log('\t' .. key .. ': ' .. (settings.autosets[key]:length()-2) .. ' attachments.')
+            local n = 0
+            for i = 1, 12 do
+                if settings.autosets[key]['slot' .. tostring(i):zfill(2)] then n = n + 1 end
+            end
+            log('\t' .. key .. ': ' .. n .. ' attachments.')
         end
     end
 end
 
 function get_autoset_content(autoset)
+    autoset = autoset:lower()
+    if not settings.autosets[autoset] then error('No set named ' .. autoset .. '.') return end
     log('Getting '..autoset..'\'s attachment list:')
     settings.autosets[autoset]:vprint()
 end
 
-windower.register_event('addon command', function(comm, ...)
-    if windower.ffxi.get_player().main_job_id ~= 18 then
-        error('You are not on Puppetmaster.')
-        return
-    end
+-- Fixed: help, show/hide and the burden display settings work on any job.
+local needs_pup = S{'saveset', 'add', 'equipset', 'e', 'equip', 'list'}
 
+windower.register_event('addon command', function(comm, ...)
     local args = L{...}
-    comm = comm or 'help'
-        
+    comm = (comm or 'help'):lower()
+    if needs_pup:contains(comm) and not is_pup() then return end
+
     if comm == 'saveset' then
         if args[1] then
             save_set(args[1])
         end
     elseif comm == 'add' then
         if args[2] then
-            local slot = table.remove(args,1)
-            local attach = args:sconcat()
+            local slot = args[1]
+            local attach = args:slice(2):concat(' ')
             add_attachment(attach,slot)
         end
     elseif comm == 'equipset' or comm == 'e' or comm == 'equip' then
@@ -296,9 +314,13 @@ windower.register_event('addon command', function(comm, ...)
             get_autoset_content(args[1])
         end
     elseif comm == 'list' then
-        get_current_autoset():vprint()
+        local current = get_current_autoset()
+        if current then current:vprint() end
     elseif comm == "maneuvertimers" or comm == "mt" then
-        maneuvertimers = not maneuvertimers
+        -- Fixed: this flipped an unused variable. It now turns the attachment ability timers on/off.
+        settings.maneuvertimers = not settings.maneuvertimers
+        config.save(settings, 'all')
+        log('Attachment ability timers: ' .. (settings.maneuvertimers and 'on' or 'off'))
     elseif S{'fonttype','fontsize','pos','bgcolor','txtcolor'}:contains(comm) then
             if comm == 'fonttype' then burden_hud:font(args[1])
         elseif comm == 'fontsize' then burden_hud:size(args[1])
@@ -322,7 +344,8 @@ windower.register_event('addon command', function(comm, ...)
         log('  4. equipset or equip or e <setname> - equips <setname> to your automaton.')
         log('  5. attlist <setname> - gets the attachment list for <setname>')
         log('  6. list - gets the list of currently equipped attachments.')
-        log('  7. maneuvertimers - Toggles showing maneuver timers on/off.')
+        log('  7. maneuvertimers (mt) - Toggles the attachment ability timers on/off.')
+        log('  8. add <slot> <attachment> - equips one attachment (deactivate first).')
         log('The following all correspond to the burden tracker:')
         log('  fonttype <name> | fontsize <size> | pos <x> <y>')
         log('  bgcolor <r> <g> <b> | txtcolor <r> <g> <b>')

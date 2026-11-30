@@ -30,7 +30,7 @@ S{
     148,
 }
 
-str =          'Fire:     \\cs(${color_fire|255,255,255})${fire|0}\\cr - ${time_fire|0}s - ${risk_fire|0}%'
+local str =          'Fire:     \\cs(${color_fire|255,255,255})${fire|0}\\cr - ${time_fire|0}s - ${risk_fire|0}%'
 str = str .. '\nIce:      \\cs(${color_ice|255,255,255})${ice|0}\\cr - ${time_ice|0}s - ${risk_ice|0}%'
 str = str .. '\nWind:     \\cs(${color_wind|255,255,255})${wind|0}\\cr - ${time_wind|0}s - ${risk_wind|0}%'
 str = str .. '\nEarth:    \\cs(${color_earth|255,255,255})${earth|0}\\cr - ${time_earth|0}s - ${risk_earth|0}%'
@@ -44,7 +44,7 @@ local hud = texts.new(str, settings)
 function update_hud(element)
     hud[element] = burden[element]
 
-    risk = burden[element] - burden.threshold
+    local risk = burden[element] - burden.threshold
     hud["risk_" .. element] = risk > 0 and risk or 0
     hud["color_" .. element] = "255," .. (risk > 33 and 0 or 255) .. "," .. (risk > 0 and 0 or 255)
     hud["time_" .. element] = (burden[element] / burden.decay_rate) * 3
@@ -54,9 +54,8 @@ windower.register_event("action", function(act)
     local abil_id = act['param']
     local actor_id = act['actor_id']
     local player = windower.ffxi.get_player()
-    local pet_index = windower.ffxi.get_mob_by_index(player.index).pet_index
-
-    if player.main_job_id ~= 18 then
+    -- Fixed: check the job first, and don't look up the player mob (it can be missing while zoning).
+    if not player or player.main_job_id ~= 18 then
         return
     end
 

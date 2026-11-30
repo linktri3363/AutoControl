@@ -8,7 +8,7 @@ autoabils = {
     [1765] = {name = 'Eraser', recast = 30, icon = "00210"},
     [1812] = {name = 'Economizer', recast = 180, icon = "00210"},
     [1876] = {name = 'Replicator', recast = 60, icon = "00210"},
-    [2489] = {name = 'Heat Capacitator', recast = 90, icon = "00210"},
+    [2489] = {name = 'Heat Capacitor', recast = 90, icon = "00210"},
     [2490] = {name = 'Barrage Turbine', recast = 180, icon = "00210"},
     [2491] = {name = 'Disruptor', recast = 60, icon = "00210"},
     [3485] = {name = 'Regulator', recast = 60, icon = "00210" }
@@ -44,10 +44,17 @@ windower.register_event("load", function()
     player_id = player and player.id
 end)
 
+-- Fixed: checks that you're PUP, that timers are on, and that the mobs it looks up are loaded
+-- (it used to run for every action on every job and could error while zoning).
 windower.register_event("action", function(act)
+    if not settings.maneuvertimers or not player_id then return end
+    local player = windower.ffxi.get_player()
+    if not player or player.main_job_id ~= 18 then return end
+
     local abil_ID = act['param']
     local actor_id = act['actor_id']
-    local pet_index = windower.ffxi.get_mob_by_id(player_id)['pet_index']
+    local me = windower.ffxi.get_mob_by_id(player_id)
+    local pet_index = me and me.pet_index
 
     if act['category'] == 6 and actor_id == player_id and (abil_ID == 136 or abil_ID == 310 or abil_ID == 139) then
         local avalible_abilities = {}
@@ -57,7 +64,7 @@ windower.register_event("action", function(act)
             table.insert(avalible_abilities, autoabils[attachments_to_abilities[automaton.frame]])
         end
 
-        for _, id in pairs(automaton.attachments) do
+        for _, id in pairs(automaton.attachments or {}) do
             if attachments_to_abilities[id] then
                 table.insert(avalible_abilities, autoabils[attachments_to_abilities[id]])
             end
@@ -66,8 +73,11 @@ windower.register_event("action", function(act)
         for _, ability in pairs(avalible_abilities) do -- if abil_ID is deactivate delete ability timers, otherwise create them.
             windower.send_command('timers '.. (abil_ID == 139 and "d" or "c") .. ' "'..ability.name..'" ' ..  (abil_ID == 139 and "" or ability.recast..' up abilities/' .. ability.icon))
         end
-    elseif autoabils[abil_ID-256] and windower.ffxi.get_mob_by_id(actor_id)['index'] == pet_index and pet_index ~= nil then
-        local abil = abil_ID - 256
-        windower.send_command('@timers c "'..autoabils[abil].name..'" '..autoabils[abil].recast..' up')
+    elseif pet_index and autoabils[abil_ID - 256] then
+        local actor = windower.ffxi.get_mob_by_id(actor_id)
+        if actor and actor.index == pet_index then
+            local abil = abil_ID - 256
+            windower.send_command('@timers c "'..autoabils[abil].name..'" '..autoabils[abil].recast..' up')
+        end
     end
 end)
