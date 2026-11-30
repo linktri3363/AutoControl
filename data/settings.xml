@@ -1,0 +1,298 @@
+<?xml version="1.1" ?>
+<settings>
+    <global>
+        <AutoActivate>true</AutoActivate>
+        <AutoDeusExAutomata>false</AutoDeusExAutomata>
+        <autosets>
+            <60cap>
+                <frame>valoredge frame</frame>
+                <head>valoredge head</head>
+                <slot01>optic fiber</slot01>
+                <slot02>tension spring iv</slot02>
+                <slot03>turbo charger ii</slot03>
+                <slot04>magniplug</slot04>
+                <slot05>auto-repair kit iii</slot05>
+                <slot06>heatsink</slot06>
+                <slot07>turbo charger</slot07>
+                <slot08>magniplug ii</slot08>
+                <slot09>armor plate ii</slot09>
+                <slot10>armor plate iii</slot10>
+                <slot11>stabilizer ii</slot11>
+                <slot12>coiler ii</slot12>
+            </60cap>
+            <blm>
+                <frame>stormwaker frame</frame>
+                <head>spiritreaver head</head>
+                <slot01>loudspeaker iv</slot01>
+                <slot02>ice maker</slot02>
+                <slot03>amplifier</slot03>
+                <slot04>amplifier ii</slot04>
+                <slot05>arcanoclutch</slot05>
+                <slot06>optic fiber</slot06>
+                <slot07>optic fiber ii</slot07>
+                <slot08>arcanic cell</slot08>
+                <slot09>arcanic cell ii</slot09>
+                <slot10>mana tank iii</slot10>
+                <slot11>mana tank iv</slot11>
+                <slot12>mana conserver</slot12>
+            </blm>
+            <boneslayer>
+                <frame>valoredge frame</frame>
+                <head>valoredge head</head>
+                <slot01>turbo charger</slot01>
+                <slot02>turbo charger ii</slot02>
+                <slot03>speedloader</slot03>
+                <slot04>coiler ii</slot04>
+                <slot05>magniplug ii</slot05>
+                <slot06>magniplug</slot06>
+                <slot07>inhibitor</slot07>
+                <slot08>inhibitor ii</slot08>
+                <slot09>attuner</slot09>
+                <slot10>optic fiber ii</slot10>
+                <slot11>optic fiber</slot11>
+                <slot12>speedloader ii</slot12>
+            </boneslayer>
+            <bruiser>
+                <frame>valoredge frame</frame>
+                <head>soulsoother head</head>
+                <slot01>strobe</slot01>
+                <slot02>strobe ii</slot02>
+                <slot03>armor plate iii</slot03>
+                <slot04>magniplug ii</slot04>
+                <slot05>coiler ii</slot05>
+                <slot06>armor plate iv</slot06>
+                <slot07>turbo charger</slot07>
+                <slot08>turbo charger ii</slot08>
+                <slot09>auto-repair kit iv</slot09>
+                <slot10>optic fiber</slot10>
+                <slot11>optic fiber ii</slot11>
+                <slot12>flashbulb</slot12>
+            </bruiser>
+            <dd>
+                <frame>sharpshot frame</frame>
+                <head>valoredge head</head>
+                <slot01>inhibitor</slot01>
+                <slot02>inhibitor ii</slot02>
+                <slot03>attuner</slot03>
+                <slot04>magniplug</slot04>
+                <slot05>magniplug ii</slot05>
+                <slot06>speedloader ii</slot06>
+                <slot07>truesights</slot07>
+                <slot08>turbo charger</slot08>
+                <slot09>turbo charger ii</slot09>
+                <slot10>optic fiber</slot10>
+                <slot11>optic fiber ii</slot11>
+                <slot12>coiler ii</slot12>
+            </dd>
+            <ddzerg>
+                <frame>sharpshot frame</frame>
+                <head>valoredge head</head>
+                <slot01>barrage turbine</slot01>
+                <slot02>heat capacitor</slot02>
+                <slot03>attuner</slot03>
+                <slot04>magniplug</slot04>
+                <slot05>magniplug ii</slot05>
+                <slot06>heat capacitor ii</slot06>
+                <slot07>truesights</slot07>
+                <slot08>turbo charger</slot08>
+                <slot09>turbo charger ii</slot09>
+                <slot10>optic fiber</slot10>
+                <slot11>optic fiber ii</slot11>
+                <slot12>coiler ii</slot12>
+            </ddzerg>
+            <default>
+
+            </default>
+            <dynadd>
+                <frame>sharpshot frame</frame>
+                <head>valoredge head</head>
+                <slot01>attuner</slot01>
+                <slot02>magniplug</slot02>
+                <slot03>magniplug ii</slot03>
+                <slot04>speedloader ii</slot04>
+                <slot05>truesights</slot05>
+                <slot06>turbo charger</slot06>
+                <slot07>turbo charger ii</slot07>
+                <slot08>auto-repair kit iv</slot08>
+                <slot09>optic fiber</slot09>
+                <slot10>optic fiber ii</slot10>
+                <slot11>coiler ii</slot11>
+                <slot12>armor plate iv</slot12>
+            </dynadd>
+            <harletank>
+                <frame>harlequin frame</frame>
+                <head>soulsoother head</head>
+                <slot01>strobe</slot01>
+                <slot02>strobe ii</slot02>
+                <slot03>magniplug</slot03>
+                <slot04>magniplug ii</slot04>
+                <slot05>armor plate iv</slot05>
+                <slot06>mana jammer iv</slot06>
+                <slot07>turbo charger</slot07>
+                <slot08>turbo charger ii</slot08>
+                <slot09>auto-repair kit iv</slot09>
+                <slot10>flashbulb</slot10>
+                <slot11>optic fiber</slot11>
+                <slot12>optic fiber ii</slot12>
+            </harletank>
+            <overdrive>
+                <frame>sharpshot frame</frame>
+                <head>valoredge head</head>
+                <slot01>auto-repair kit iv</slot01>
+                <slot02>optic fiber</slot02>
+                <slot03>optic fiber ii</slot03>
+                <slot04>coiler ii</slot04>
+                <slot05>inhibitor</slot05>
+                <slot06>inhibitor ii</slot06>
+                <slot07>attuner</slot07>
+                <slot08>magniplug ii</slot08>
+                <slot09>speedloader ii</slot09>
+                <slot10>turbo charger ii</slot10>
+                <slot11>magniplug</slot11>
+                <slot12>truesights</slot12>
+            </overdrive>
+            <ranger>
+                <frame>sharpshot frame</frame>
+                <head>sharpshot head</head>
+                <slot01>inhibitor</slot01>
+                <slot02>inhibitor ii</slot02>
+                <slot03>magniplug</slot03>
+                <slot04>magniplug ii</slot04>
+                <slot05>attuner</slot05>
+                <slot06>truesights</slot06>
+                <slot07>barrage turbine</slot07>
+                <slot08>repeater</slot08>
+                <slot09>drum magazine</slot09>
+                <slot10>scope iv</slot10>
+                <slot11>optic fiber</slot11>
+                <slot12>optic fiber ii</slot12>
+            </ranger>
+            <rdm>
+                <frame>stormwaker frame</frame>
+                <head>stormwaker head</head>
+                <slot01>mana booster</slot01>
+                <slot02>tactical processor</slot02>
+                <slot03>tranquilizer iv</slot03>
+                <slot04>loudspeaker iv</slot04>
+                <slot05>vivi-valve ii</slot05>
+                <slot06>damage gauge</slot06>
+                <slot07>optic fiber</slot07>
+                <slot08>optic fiber ii</slot08>
+                <slot09>mana conserver</slot09>
+                <slot10>economizer</slot10>
+                <slot11>mana tank iv</slot11>
+                <slot12>regulator</slot12>
+            </rdm>
+            <skillup>
+                <frame>sharpshot frame</frame>
+                <head>sharpshot head</head>
+                <slot01>inhibitor</slot01>
+                <slot02>inhibitor ii</slot02>
+                <slot03>speedloader</slot03>
+                <slot04>speedloader ii</slot04>
+                <slot05>scope iv</slot05>
+                <slot06>drum magazine</slot06>
+                <slot07>turbo charger</slot07>
+                <slot08>turbo charger ii</slot08>
+                <slot09>auto-repair kit iv</slot09>
+                <slot10>optic fiber ii</slot10>
+                <slot11>optic fiber</slot11>
+                <slot12>percolator</slot12>
+            </skillup>
+            <sstank>
+                <frame>sharpshot frame</frame>
+                <head>valoredge head</head>
+                <slot01>strobe</slot01>
+                <slot02>strobe ii</slot02>
+                <slot03>magniplug</slot03>
+                <slot04>magniplug ii</slot04>
+                <slot05>turbo charger</slot05>
+                <slot06>turbo charger ii</slot06>
+                <slot07>truesights</slot07>
+                <slot08>armor plate iv</slot08>
+                <slot09>auto-repair kit iii</slot09>
+                <slot10>optic fiber</slot10>
+                <slot11>optic fiber ii</slot11>
+                <slot12>flashbulb</slot12>
+            </sstank>
+            <turtle>
+                <frame>valoredge frame</frame>
+                <head>soulsoother head</head>
+                <slot01>strobe</slot01>
+                <slot02>strobe ii</slot02>
+                <slot03>heat capacitor ii</slot03>
+                <slot04>mana jammer iv</slot04>
+                <slot05>mana jammer iii</slot05>
+                <slot06>armor plate iii</slot06>
+                <slot07>armor plate iv</slot07>
+                <slot08>barrier module ii</slot08>
+                <slot09>auto-repair kit iv</slot09>
+                <slot10>optic fiber</slot10>
+                <slot11>optic fiber ii</slot11>
+                <slot12>flashbulb</slot12>
+            </turtle>
+            <whm>
+                <frame>stormwaker frame</frame>
+                <head>soulsoother head</head>
+                <slot01>mana booster</slot01>
+                <slot02>tactical processor</slot02>
+                <slot03>mana tank ii</slot03>
+                <slot04>mana tank iv</slot04>
+                <slot05>vivi-valve ii</slot05>
+                <slot06>damage gauge</slot06>
+                <slot07>damage gauge ii</slot07>
+                <slot08>optic fiber</slot08>
+                <slot09>optic fiber ii</slot09>
+                <slot10>resister ii</slot10>
+                <slot11>resister</slot11>
+                <slot12>scanner</slot12>
+            </whm>
+        </autosets>
+        <bg>
+            <alpha>255</alpha>
+            <blue>0</blue>
+            <green>0</green>
+            <red>0</red>
+            <visible>true</visible>
+        </bg>
+        <burdentracker>true</burdentracker>
+        <flags>
+            <bold>false</bold>
+            <bottom>false</bottom>
+            <draggable>true</draggable>
+            <italic>false</italic>
+            <right>false</right>
+        </flags>
+        <maneuvertimers>true</maneuvertimers>
+        <padding>0</padding>
+        <pos>
+            <x>1608</x>
+            <y>760</y>
+        </pos>
+        <text>
+            <alpha>255</alpha>
+            <blue>255</blue>
+            <font>Consolas</font>
+            <fonts>
+
+            </fonts>
+            <green>255</green>
+            <red>255</red>
+            <size>10</size>
+            <stroke>
+                <alpha>255</alpha>
+                <blue>0</blue>
+                <green>0</green>
+                <red>0</red>
+                <width>0</width>
+            </stroke>
+        </text>
+        <visible>false</visible>
+    </global>
+    <linktri>
+        <pos>
+            <x>1493.3815917969</x>
+            <y>750.09997558594</y>
+        </pos>
+    </linktri>
+</settings>
