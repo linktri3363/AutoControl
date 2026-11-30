@@ -266,8 +266,8 @@
         <maneuvertimers>true</maneuvertimers>
         <padding>0</padding>
         <pos>
-            <x>1608</x>
-            <y>760</y>
+            <x>1493.3815917969</x>
+            <y>750.09997558594</y>
         </pos>
         <text>
             <alpha>255</alpha>
@@ -287,12 +287,16 @@
                 <width>0</width>
             </stroke>
         </text>
+        <ui>
+            <capacity_bonus>4</capacity_bonus>
+            <expanded>S:boneslayer|S:turtle</expanded>
+            <font_size>10</font_size>
+            <owned_only>true</owned_only>
+            <show_help>true</show_help>
+            <tab>Sets</tab>
+            <x>711.47857666016</x>
+            <y>260.73121643066</y>
+        </ui>
         <visible>false</visible>
     </global>
-    <linktri>
-        <pos>
-            <x>1493.3815917969</x>
-            <y>750.09997558594</y>
-        </pos>
-    </linktri>
 </settings>
