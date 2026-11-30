@@ -27,7 +27,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ]]
 
 _addon.name = 'autocontrol'
-_addon.version = '2.1.0'
+_addon.version = '2.2.0'
 _addon.author = 'Nitrous (Shiva)'
 _addon.commands = {'autocontrol','acon'}
 
@@ -60,11 +60,22 @@ defaults.AutoActivate = true
 defaults.AutoDeusExAutomata = false
 defaults.maneuvertimers = true
 defaults.burdentracker = true
+defaults.ui = {}                  -- the //acon ui window
+defaults.ui.x = 200
+defaults.ui.y = 200
+defaults.ui.font_size = 10
+defaults.ui.show_help = true
+defaults.ui.owned_only = false
+defaults.ui.tab = 'Sets'
+defaults.ui.expanded = ''
+defaults.ui.capacity_bonus = 4    -- elemental capacity from Puppetmaster job point gifts (0-4)
 
 settings = config.load(defaults)
 
 burden_hud = require('burdometer') -- has to be loaded after settings are parsed.
 require("autoabils")
+ui = require('ui')
+ui.init(settings.ui)
 recast_ids = {}
 recast_ids.deactivate = res.job_abilities:with('english', 'Deactivate').recast_id
 recast_ids.activate = res.job_abilities:with('english', 'Activate').recast_id
@@ -144,26 +155,41 @@ function attach_set(autoset)
         error('No set named ' .. autoset .. '. //acon setlist shows your sets.')
         return
     end
-    if settings.autosets[autoset]:map(string.lower):equals(get_current_autoset():map(string.lower)) then
-        log('The '..autoset..' set is already equipped.')
-        show_maneuver_hint(autoset)
+    equip_table(settings.autosets[autoset], autoset)
+end
+
+-- Equip a set table ({head=, frame=, slot01=...slot12=}, names). Deactivates the automaton first if it's out.
+-- `label` names it in messages and picks the maneuver hint (a saved set's name, or 'draft').
+function equip_table(set, label)
+    if not is_pup() then return end
+    local current = get_current_autoset()
+    local function same(a, b)
+        for _, k in ipairs({'head', 'frame', 'slot01', 'slot02', 'slot03', 'slot04', 'slot05', 'slot06',
+            'slot07', 'slot08', 'slot09', 'slot10', 'slot11', 'slot12'}) do
+            if (a[k] and a[k]:lower()) ~= (b[k] and b[k]:lower()) then return false end
+        end
+        return true
+    end
+    if current and same(set, current) then
+        log('The '..label..' set is already equipped.')
+        show_maneuver_hint(label)
         return
     end
-   
+
     local playermob = windower.ffxi.get_mob_by_index(windower.ffxi.get_player().index)
     if playermob and playermob.pet_index and playermob.pet_index ~= 0 then
         local recast = windower.ffxi.get_ability_recasts()[recast_ids.deactivate]
         if recast == 0 then
             windower.send_command('input /pet "Deactivate" <me>')
             log('Deactivating ' .. windower.ffxi.get_mjob_data().name .. '.')
-            windower.send_command('@wait 2;lua i autocontrol attach_set '..autoset)
+            coroutine.schedule(function() equip_table(set, label) end, 2)
         elseif recast then
             error('Deactivate is on cooldown. Wait ' .. math.ceil(recast) .. ' seconds and try again.')
         end
     else
         windower.ffxi.reset_attachments()
-        log('Starting to equip '..autoset..' to '..windower.ffxi.get_mjob_data().name..'.')
-        set_attachments_from_autoset(autoset, 'head')
+        log('Starting to equip '..label..' to '..windower.ffxi.get_mjob_data().name..'.')
+        set_attachments_from_autoset(set, 'head', label)
     end
 end
 
@@ -180,14 +206,15 @@ end
 
 -- Equips head, frame, then slots 1-12, one every 0.5s. Missing entries are skipped
 -- (fixed: a set with an empty slot, or no head/frame, used to crash halfway through).
-function set_attachments_from_autoset(autoset, slot)
-    local set = settings.autosets[autoset]
+function set_attachments_from_autoset(set, slot, label)
+    if type(set) == 'string' then label = set; set = settings.autosets[set] end
     if not set then return end
+    label = label or 'set'
     if slot == 'head' or slot == 'frame' then
         local id = attachment_id(set[slot])
         if id then windower.ffxi.set_attachment(id)
         elseif set[slot] then error('Unknown ' .. slot .. ': ' .. tostring(set[slot])) end
-        coroutine.schedule(set_attachments_from_autoset:prepare(autoset, slot == 'head' and 'frame' or 1), 0.5)
+        coroutine.schedule(function() set_attachments_from_autoset(set, slot == 'head' and 'frame' or 1, label) end, 0.5)
         return
     end
     slot = tonumber(slot)
@@ -197,10 +224,11 @@ function set_attachments_from_autoset(autoset, slot)
     elseif name then error('Unknown attachment in slot ' .. slot .. ': ' .. tostring(name)) end
 
     if slot < 12 then
-        coroutine.schedule(set_attachments_from_autoset:prepare(autoset, slot + 1), id and 0.5 or 0)
+        coroutine.schedule(function() set_attachments_from_autoset(set, slot + 1, label) end, id and 0.5 or 0)
     else
-        log(windower.ffxi.get_mjob_data().name..' has been equipped with the '..autoset..' set.')
-        show_maneuver_hint(autoset)
+        log(windower.ffxi.get_mjob_data().name..' has been equipped with the '..label..' set.')
+        show_maneuver_hint(label)
+        if ui and ui.refresh then ui.refresh() end
         if not petlessZones:contains(windower.ffxi.get_info().zone) then
             coroutine.schedule(activate_puppet, 0.5)
         end
@@ -329,6 +357,14 @@ windower.register_event('addon command', function(comm, ...)
         elseif comm == 'txtcolor' then burden_hud:color(args[1], args[2], args[3])
         end
         config.save(settings, 'all')
+    elseif comm == 'ui' or comm == 'window' or comm == 'w' then
+        if args[1] == 'reset' then ui.reset_pos()
+        elseif args[1] == 'capacity' and tonumber(args[2]) then
+            settings.ui.capacity_bonus = math.max(0, math.min(4, tonumber(args[2])))
+            config.save(settings, 'all')
+            log('Capacity bonus from gifts: +' .. settings.ui.capacity_bonus)
+            ui.data_changed()
+        else ui.toggle() end
     elseif comm == 'show' then burden_hud:show()
     elseif comm == 'hide' then burden_hud:hide()
     elseif comm == 'settings' then 
@@ -346,6 +382,7 @@ windower.register_event('addon command', function(comm, ...)
         log('  6. list - gets the list of currently equipped attachments.')
         log('  7. maneuvertimers (mt) - Toggles the attachment ability timers on/off.')
         log('  8. add <slot> <attachment> - equips one attachment (deactivate first).')
+        log('  9. ui - opens or closes the window (ui reset: move it back; ui capacity <0-4>: gift bonus).')
         log('The following all correspond to the burden tracker:')
         log('  fonttype <name> | fontsize <size> | pos <x> <y>')
         log('  bgcolor <r> <g> <b> | txtcolor <r> <g> <b>')
@@ -354,7 +391,23 @@ windower.register_event('addon command', function(comm, ...)
     end
 end)
 
+windower.register_event('mouse', function(kind, x, y, delta, blocked)
+    if blocked then return end
+    return ui.mouse(kind, x, y, delta)
+end)
+
+local last_tick = 0
+windower.register_event('prerender', function()
+    local now = os.time()
+    if now ~= last_tick then last_tick = now; ui.tick() end
+end)
+
+windower.register_event('incoming chunk', function(id)
+    if id == 0x044 then ui.data_changed() end
+end)
+
 windower.register_event("job change", function(main_job_id)
+    if main_job_id ~= 18 and ui.is_open() then ui.close() end
     if main_job_id == 18 and settings.burdentracker then
         burden_hud:show()
     else
