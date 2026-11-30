@@ -60,6 +60,7 @@ defaults.AutoActivate = true
 defaults.AutoDeusExAutomata = false
 defaults.maneuvertimers = true
 defaults.burdentracker = true
+defaults.presets_imported = false
 defaults.ui = {}                  -- the //acon ui window
 defaults.ui.x = 200
 defaults.ui.y = 200
@@ -72,6 +73,7 @@ defaults.ui.capacity_bonus = 4    -- elemental capacity from Puppetmaster job po
 
 settings = config.load(defaults)
 
+if not settings.presets_imported then import_presets_pending = true end
 burden_hud = require('burdometer') -- has to be loaded after settings are parsed.
 require("autoabils")
 ui = require('ui')
@@ -111,26 +113,38 @@ function initialize()
 end
 
 windower.register_event('load', 'login', initialize)
+windower.register_event('load', function()
+    if import_presets_pending then import_presets_pending = nil; import_presets(false) end
+end)
 
--- Maneuver reminders echoed when a set is equipped (String Theory, BG-Wiki).
--- Keys are set names, lowercase. Add/edit lines here for your own sets.
-maneuver_hints = {
-    ['60cap']    = 'Level Cap Melee - Light, Fire, Wind',
-    turtle       = 'Turtle Tank - Light, Fire, Earth | vs Magic: Light, Fire, Water (Armor Plate III in place of Regulator)',
-    bruiser      = 'Bruiser Tank - Light, Fire, Earth | or Light, Fire, Fire',
-    harletank    = 'Harle Tank - Light, Fire, Fire | vs Magic: Light, Fire, Water',
-    sstank       = 'Sharpshot Tank - Light, Fire, Fire | or Light, Fire, Wind',
-    dd           = 'Standard DD - Fire, Wind, Light',
-    ddzerg       = 'Alliance DD - Fire, Wind, Light',
-    dynadd       = 'Dynamis DD - Fire, Wind, Light',
-    ranger       = 'Ranger - Wind, Wind, Wind | Overdrive: Fire, Fire, Wind',
-    boneslayer   = 'Bone Slayer - Light, Fire, Wind (no Thunder!)',
-    overdrive    = 'Overdrive - Fire, Thunder, Light',
-    whm          = 'White Mage - Light, Dark, Ice | Heavy heals: Light, Light, Dark | -na: Light, Dark, Water',
-    rdm          = 'Red Mage - Light, Dark, Ice',
-    blm          = 'Black Mage - Ice, Ice, Ice | or Light, Dark, Ice',
-    skillup      = 'Skill-up - Water (Percolator), Light, Light',
-}
+-- Built-in sets and their maneuver reminders (String Theory, BG-Wiki) live in presets.lua.
+presets = require('presets')
+maneuver_hints = {}
+for _, p in ipairs(presets) do
+    if p.hint then maneuver_hints[p.name:lower()] = p.hint end
+end
+
+-- Copy built-in sets into your saved sets. Never overwrites a set you already have.
+-- Runs once on first load; //acon presets runs it again (e.g. to get back one you deleted).
+function import_presets(announce)
+    local added = {}
+    for _, p in ipairs(presets) do
+        local name = p.name:lower()
+        if not settings.autosets[name] then
+            local set = T{}
+            for k, v in pairs(p) do
+                if k == 'head' or k == 'frame' or k:match('^slot%d%d$') then set[k] = v:lower() end
+            end
+            settings.autosets[name] = set
+            added[#added + 1] = name
+        end
+    end
+    settings.presets_imported = true
+    config.save(settings, 'all')
+    if announce or #added > 0 then
+        log(#added > 0 and ('Added preset sets: ' .. table.concat(added, ', ')) or 'You already have every preset set.')
+    end
+end
 
 function is_pup()
     local player = windower.ffxi.get_player()
@@ -335,6 +349,9 @@ windower.register_event('addon command', function(comm, ...)
         if args[1] then
             attach_set(args[1])
         end
+    elseif comm == 'presets' then
+        import_presets(true)
+        if ui.is_open() then ui.data_changed() end
     elseif comm == 'setlist' then
         get_autoset_list()
     elseif comm == 'attlist' then
@@ -383,6 +400,7 @@ windower.register_event('addon command', function(comm, ...)
         log('  7. maneuvertimers (mt) - Toggles the attachment ability timers on/off.')
         log('  8. add <slot> <attachment> - equips one attachment (deactivate first).')
         log('  9. ui - opens or closes the window (ui reset: move it back; ui capacity <0-4>: gift bonus).')
+        log('  10. presets - adds any built-in sets you don\'t have (never overwrites yours).')
         log('The following all correspond to the burden tracker:')
         log('  fonttype <name> | fontsize <size> | pos <x> <y>')
         log('  bgcolor <r> <g> <b> | txtcolor <r> <g> <b>')
