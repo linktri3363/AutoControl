@@ -43,10 +43,14 @@ When you equip a set with a known name, AutoControl also reminds you which maneu
 BG-Wiki's String Theory guide).
 
 ### Burden tracker
+Shown on screen while you're on Puppetmaster, in the same style as EnemyBar2: small bold text, no background.
+Each element shows its burden, seconds until it has cooled off, and your overload chance. Numbers turn gold
+when you can overload and red above 33%. Drag it by its **Burden** title.
+
 | Command | What it does |
 |---|---|
-| `fonttype <name>`, `fontsize <size>`, `pos <x> <y>` | Font and position |
-| `bgcolor <r> <g> <b>`, `txtcolor <r> <g> <b>` | Colors |
+| `fonttype <name>`, `fontsize <size>`, `pos <x> <y>` | Font (default Grammara), size (default 8) and position |
+| `txtcolor <r> <g> <b>` | Color for numbers with no overload risk |
 | `settings` | Show the current settings |
 | `show` / `hide` | Show or hide the tracker |
 

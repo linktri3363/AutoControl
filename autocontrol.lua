@@ -54,6 +54,9 @@ defaults.text.green = 255
 defaults.text.blue = 255
 defaults.text.font = 'Consolas'
 defaults.text.size = 10
+defaults.hud = {}                 -- the burden display (EnemyBar2 look)
+defaults.hud.font = 'Grammara'
+defaults.hud.size = 8
 defaults.autosets = T{}
 defaults.autosets.default = T{ }
 defaults.AutoActivate = true
@@ -401,9 +404,8 @@ windower.register_event('addon command', function(comm, ...)
         log('  8. add <slot> <attachment> - equips one attachment (deactivate first).')
         log('  9. ui - opens or closes the window (ui reset: move it back; ui capacity <0-4>: gift bonus).')
         log('  10. presets - adds any built-in sets you don\'t have (never overwrites yours).')
-        log('The following all correspond to the burden tracker:')
-        log('  fonttype <name> | fontsize <size> | pos <x> <y>')
-        log('  bgcolor <r> <g> <b> | txtcolor <r> <g> <b>')
+        log('The following all correspond to the burden display (drag it by its "Burden" title):')
+        log('  fonttype <name> | fontsize <size> | pos <x> <y> | txtcolor <r> <g> <b>')
         log('  settings - shows current settings')
         log('  show/hide - toggles visibility of the tracker so you can make changes.')
     end

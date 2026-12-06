@@ -14,6 +14,7 @@ local function obj(kind, t)
   function o:alpha(a) self._alpha = a end
   function o:bold(b) self._bold = b end
   function o:destroy() self._destroyed = true end
+  function o:hover(x, y) return self._shown and x >= self._pos[1] and x <= self._pos[1] + 40 and y >= self._pos[2] and y <= self._pos[2] + 12 end
   OBJECTS[#OBJECTS + 1] = o
   return o
 end
