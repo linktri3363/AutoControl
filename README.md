@@ -58,3 +58,9 @@ BG-Wiki's String Theory guide).
 - The ability timers and burden tracker no longer error while zoning or on other jobs.
 - Set names are case-insensitive. `setlist` counts attachments correctly.
 - The Deactivate cooldown message shows seconds.
+
+## Tests
+`linkui.lua` is a copy of the shared LinkUI window toolkit (also used by MacroBuilder, bluGuide and Forge).
+Its version is at the top of the file.
+
+`pip install lupa`, then from this folder: `python tests/run.py tests/ui_smoke.lua`

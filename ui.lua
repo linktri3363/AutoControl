@@ -7,8 +7,7 @@
 -- came from).
 -- Right: Sets / Attachments / Burden tabs.
 --------------------------------------------------------------------------------------------------
-local texts  = require('texts')
-local images = require('images')
+local ui     = require('linkui')   -- shared window toolkit (copy of the LinkUI library)
 local res    = require('resources')
 local burden = require('burden')
 
@@ -28,12 +27,7 @@ local Y_HELP = Y_DETAIL + DETAIL_H + GAP
 local HELP_H = 70
 local SCROLL_STEP = 3
 
-local C = {
-	window = {225, 16, 20, 28}, bar = {255, 34, 42, 60}, button = {255, 46, 56, 78}, hover = {255, 72, 88, 120},
-	active = {255, 74, 96, 140}, slot = {255, 28, 34, 46}, filled = {255, 40, 52, 72}, header = {255, 38, 48, 66},
-	entry = {255, 30, 37, 50}, track = {255, 26, 32, 44}, thumb = {255, 80, 96, 128}, help = {230, 26, 32, 44},
-	go = {255, 52, 96, 64},
-}
+local C = ui.palette({entry = {255, 30, 37, 50}})
 local WHITE, DIM, GOLD = '\\cs(235,235,235)', '\\cs(150,160,180)', '\\cs(255,210,110)'
 local GREEN, RED, GREY = '\\cs(110,255,110)', '\\cs(255,110,110)', '\\cs(120,124,132)'
 
@@ -49,8 +43,7 @@ for i = 1, 12 do SLOT_KEYS[i] = ('slot%02d'):format(i) end
 local TABS = {'Sets', 'Attachments', 'Burden'}
 
 local cfg                                  -- settings.ui
-local widgets, by_id = {}, {}
-local state = {open = false, hovered = nil, drag = nil, pressed = false, rows = {}, scroll = {}}
+local state = {open = false, rows = {}, scroll = {}}
 local draft = {head = nil, frame = nil, slots = {}, from = nil}   -- item ids; `from` = set name it came from
 local parts                                -- {heads, frames, by_element[0..7], by_id}
 
@@ -173,73 +166,31 @@ end
 --------------------------------------------------------------------------------------------------
 -- Widgets
 --------------------------------------------------------------------------------------------------
-local function origin() return cfg.x, cfg.y end
-local function text_settings(x, y)
-	return {pos = {x = x, y = y}, bg = {visible = false}, flags = {draggable = false},
-		text = {font = 'Consolas', size = cfg.font_size, red = 235, green = 235, blue = 235,
-			stroke = {width = 1, alpha = 160, red = 0, green = 0, blue = 0}}}
-end
-
-local function add(id, x, y, w, h, opts)
-	opts = opts or {}
-	local ox, oy = origin()
-	local wdg = {id = id, x = x, y = y, w = w, h = h, color = opts.color or C.button, on_click = opts.on_click,
-		on_right = opts.on_right, visible = opts.visible, text_dy = opts.text_dy or 3}
-	wdg.box = images.new({pos = {x = ox + x, y = oy + y}, size = {width = w, height = h}, draggable = false,
-		color = {alpha = wdg.color[1], red = wdg.color[2], green = wdg.color[3], blue = wdg.color[4]}, texture = {fit = false}})
-	if opts.label ~= false then wdg.label = texts.new(opts.text or '', text_settings(ox + x + 4, oy + y + wdg.text_dy)) end
-	widgets[#widgets + 1] = wdg
-	by_id[id] = wdg
-	return wdg
-end
-
-local function set_color(wdg, c) wdg.box:color(c[2], c[3], c[4]); wdg.box:alpha(c[1]) end
-local function place_widgets()
-	local ox, oy = origin()
-	for _, wdg in ipairs(widgets) do
-		wdg.box:pos(ox + wdg.x, oy + wdg.y)
-		if wdg.label then wdg.label:pos(ox + wdg.x + 4, oy + wdg.y + wdg.text_dy) end
-	end
-end
 local function window_h() return (cfg.show_help and (Y_HELP + HELP_H) or (Y_DETAIL + DETAIL_H)) + PAD end
-local function is_shown(wdg) if wdg.id == 'help' then return cfg.show_help end return wdg.visible ~= false end
 
-local function chars(width) return math.floor((width - 8) / (0.75 * cfg.font_size)) end
-local function short(s, n) return #s <= n and s or (s:sub(1, n - 1) .. '~') end
-local function pad(s, n) s = short(s, n); return s .. string.rep(' ', n - #s) end
+-- The window: dragging, hover, clicks and the mouse wheel are handled by LinkUI.
+local render, wheel, save
+local win = ui.window{
+	pos = function() return cfg end,          -- cfg.x, cfg.y
+	save = function() save() end,
+	width = W,
+	height = function() return window_h() end,
+	font = function() return 'Consolas', cfg.font_size end,
+	title_h = ROW_H,
+	redraw_on_drag = true,
+	render = function() render() end,
+	on_wheel = function(x, y, delta) return wheel(x, y, delta) end,
+}
+local widgets, by_id = win.list, win.by_id
+local function add(id, x, y, w, h, opts) return win:add(id, x, y, w, h, opts) end
+local function set_color(wdg, c) win:set_color(wdg, c) end
+local function place_widgets() win:place() end
+local function origin() return win:origin() end
 
-local CODE = '\\cs%(%d+,%d+,%d+%)'
-local function visible_len(s) return #(s:gsub(CODE, ''):gsub('\\cr', '')) end
-local function last_color(s, current)
-	for code in s:gmatch('(\\c[sr][^\\]*)') do
-		current = code:match('^' .. CODE) or (code:sub(1, 3) == '\\cr' and '' or current)
-	end
-	return current
-end
-local function wrap(s, n, max_lines)
-	local lines, color = {}, ''
-	for para in (s .. '\n'):gmatch('(.-)\n') do
-		local cur, len = color, 0
-		for gap, word in para:gmatch('( *)([^ ]+)') do
-			local wlen = visible_len(word)
-			local sep = len > 0 and gap or ''
-			if len > 0 and len + #sep + wlen > n then
-				lines[#lines + 1] = cur
-				cur, len, sep = color, 0, ''
-			end
-			cur, len = cur .. sep .. word, len + #sep + wlen
-			color = last_color(word, color)
-		end
-		lines[#lines + 1] = cur
-	end
-	if #lines > max_lines then
-		lines[max_lines] = lines[max_lines] .. '~'
-		for k = #lines, max_lines + 1, -1 do lines[k] = nil end
-	end
-	return table.concat(lines, '\n')
-end
+local function chars(width) return ui.chars(width, cfg.font_size) end
+local short, pad, wrap = ui.short, ui.pad, ui.wrap
 
-local function save() config.save(settings, 'all') end
+save = function() config.save(settings, 'all') end
 
 --------------------------------------------------------------------------------------------------
 -- Rows for the right side
@@ -304,14 +255,15 @@ local function build_rows()
 	state.rows = rows
 end
 
-local function max_scroll() return math.max(0, #state.rows - BODY_ROWS) end
-local function get_scroll() return math.min(state.scroll[cfg.tab] or 0, max_scroll()) end
-local function set_scroll(v) state.scroll[cfg.tab] = math.max(0, math.min(max_scroll(), v)) end
+local scroller = ui.scroller{count = function() return #state.rows end, visible = BODY_ROWS, step = SCROLL_STEP,
+	key = function() return cfg.tab end}
+local function max_scroll() return scroller:max() end
+local function get_scroll() return scroller:get() end
+local function set_scroll(v) scroller:set(v) end
 
 --------------------------------------------------------------------------------------------------
 -- Actions
 --------------------------------------------------------------------------------------------------
-local render
 local function msg(t) windower.add_to_chat(207, '[AutoControl] ' .. t) end
 
 local function toggle_group(g)
@@ -449,7 +401,7 @@ local function build()
 	add('track', X_LIST + LIST_W - BAR_W, Y_BODY, BAR_W, BODY_ROWS * LINE_H - 1, {color = C.track, label = false})
 	add('thumb', X_LIST + LIST_W - BAR_W, Y_BODY, BAR_W, 10, {color = C.thumb, label = false})
 	add('detail', PAD, Y_DETAIL, W - 2 * PAD, DETAIL_H, {color = C.slot})
-	add('help', PAD, Y_HELP, W - 2 * PAD, HELP_H, {color = C.help, text =
+	add('help', PAD, Y_HELP, W - 2 * PAD, HELP_H, {color = C.help, visible = function() return cfg.show_help end, text =
 		DIM .. 'Left: your automaton. Change it, then press Equip (or Save to update its set).\n' ..
 		'Attachments: click to add or remove. Click a slot on the left to clear it.\n' ..
 		'Sets: open one to Equip it or load it into the editor. Right-click: all.\n' ..
@@ -515,7 +467,7 @@ render = function()
 		local wdg = by_id[id]
 		local name = part_name(value)
 		wdg.label:text((name and (element and ELEMENT_COLOR[element] or WHITE) or GREY) .. pad(label, 3) .. ' ' .. (name or '-') .. '\\cr')
-		set_color(wdg, state.hovered == id and C.hover or (name and C.filled or C.slot))
+		set_color(wdg, win.hovered == id and C.hover or (name and C.filled or C.slot))
 	end
 	ed('ed_head', 'H', draft.head); ed('ed_frame', 'F', draft.frame)
 	for i = 1, 12 do
@@ -531,22 +483,22 @@ render = function()
 	for k = 1, 4 do by_id['cap' .. k].label:text(capcell(k - 1) .. ' ' .. capcell(k + 3) .. '\\cr') end
 	by_id.save.label:text(draft.from and (WHITE .. 'Save ' .. short(draft.from, 12)) or (DIM .. 'Save'))
 	for _, id in ipairs({'equip', 'save', 'revert', 'helpbtn', 'close'}) do
-		set_color(by_id[id], state.hovered == id and C.hover or (id == 'equip' and C.go or C.button))
+		set_color(by_id[id], win.hovered == id and C.hover or (id == 'equip' and C.go or C.button))
 	end
 
 	for k, tab in ipairs(TABS) do
 		local wdg = by_id['tab' .. k]
-		set_color(wdg, tab == cfg.tab and C.active or (state.hovered == wdg.id and C.hover or C.button))
+		set_color(wdg, tab == cfg.tab and C.active or (win.hovered == wdg.id and C.hover or C.button))
 	end
 	by_id.owned.label:text(cfg.owned_only and (WHITE .. 'Owned: on') or (DIM .. 'Owned: off'))
-	set_color(by_id.owned, cfg.owned_only and C.active or (state.hovered == 'owned' and C.hover or C.button))
+	set_color(by_id.owned, cfg.owned_only and C.active or (win.hovered == 'owned' and C.hover or C.button))
 
 	local lw, top = chars(LIST_W - BAR_W - 2), get_scroll()
 	for r = 1, BODY_ROWS do
 		local wdg, row = by_id['row' .. r], state.rows[top + r]
 		wdg.visible = row ~= nil
 		if row then
-			local hov = state.hovered == wdg.id
+			local hov = win.hovered == wdg.id
 			local bg = C.entry
 			if row.kind == 'header' then
 				bg = C.header
@@ -578,15 +530,13 @@ render = function()
 		end
 	end
 
-	local total, track_h = #state.rows, BODY_ROWS * LINE_H - 1
+	local track_h = BODY_ROWS * LINE_H - 1
 	local thumb = by_id.thumb
-	thumb.visible = total > BODY_ROWS
+	thumb.visible = #state.rows > BODY_ROWS
 	if thumb.visible then
-		local h = math.max(12, math.floor(track_h * BODY_ROWS / total))
-		thumb.y = Y_BODY + math.floor((track_h - h) * top / max_scroll())
-		thumb.box:size(BAR_W, h)
-		local ox, oy = origin()
-		thumb.box:pos(ox + thumb.x, oy + thumb.y)
+		local ty, h = scroller:thumb(track_h, 12)
+		win:resize(thumb, BAR_W, h)
+		win:move(thumb, thumb.x, Y_BODY + ty)
 	end
 
 	local detail = DIM .. 'Hover anything for details.'
@@ -594,7 +544,7 @@ render = function()
 	elseif cfg.tab == 'Burden' then
 		detail = DIM .. ('Threshold %d. Burden, seconds to cool down, overload risk. Decay %d every 3s.'):format(burden.threshold or 30, burden.decay_rate or 1)
 	end
-	local h = state.hovered
+	local h = win.hovered
 	if h then
 		local r = h:match('^row(%d+)$')
 		local slot = h:match('^ed_(%w+)$')
@@ -614,10 +564,7 @@ render = function()
 	end
 	by_id.detail.label:text(wrap(detail, math.floor((W - 2 * PAD - 8) / (0.82 * cfg.font_size)), 2))
 
-	for _, wdg in ipairs(widgets) do
-		if is_shown(wdg) then wdg.box:show(); if wdg.label then wdg.label:show() end
-		else wdg.box:hide(); if wdg.label then wdg.label:hide() end end
-	end
+	win:apply_visibility()
 end
 
 --------------------------------------------------------------------------------------------------
@@ -641,6 +588,7 @@ function UI.open()
 	load_parts()
 	build()
 	state.open = true
+	win:open()
 	owned_cache = nil
 	draft_from_automaton()
 	build_rows()
@@ -649,8 +597,8 @@ function UI.open()
 end
 
 function UI.close()
-	state.open, state.drag, state.pressed = false, nil, false
-	for _, wdg in ipairs(widgets) do wdg.box:hide(); if wdg.label then wdg.label:hide() end end
+	state.open = false
+	win:close()
 end
 
 function UI.toggle() if state.open then UI.close() else UI.open() end end
@@ -660,66 +608,26 @@ function UI.data_changed() owned_cache = nil; if state.open then build_rows(); r
 function UI.tick() if state.open and cfg.tab == 'Burden' then render() end end
 function UI.reset_pos() cfg.x, cfg.y = 200, 200; save(); if state.open then place_widgets(); render() end end
 function UI.state() return state, draft end                                       -- for tests
-function UI.rect(id) local w = by_id[id]; local ox, oy = origin(); return w and {ox + w.x + w.w / 2, oy + w.y + w.h / 2} end
+function UI.rect(id) local x, y = win:center(id); return x and {x, y} end
 function UI.widget(id) return by_id[id] end
 
 --------------------------------------------------------------------------------------------------
 -- Input
 --------------------------------------------------------------------------------------------------
-local function inside_window(x, y)
+-- The wheel scrolls the list
+wheel = function(x, y, delta)
 	local ox, oy = origin()
-	return x >= ox and x <= ox + W and y >= oy and y <= oy + window_h()
-end
-local function widget_at(x, y)
-	local ox, oy = origin()
-	for k = #widgets, 1, -1 do
-		local wdg = widgets[k]
-		if (wdg.on_click or wdg.on_right) and is_shown(wdg) and x >= ox + wdg.x and x <= ox + wdg.x + wdg.w
-			and y >= oy + wdg.y and y <= oy + wdg.y + wdg.h then return wdg end
+	if x >= ox + X_LIST and y >= oy + Y_BODY and y < oy + Y_DETAIL then
+		scroller:wheel(delta)
+		render()
+		return true
 	end
+	return false
 end
 
 function UI.mouse(kind, x, y, delta)
 	if not state.open then return false end
-	if kind == 0 then
-		if state.drag then
-			cfg.x, cfg.y = x - state.drag.dx, y - state.drag.dy
-			place_widgets(); render()
-			return true
-		end
-		local w = inside_window(x, y) and widget_at(x, y)
-		local id = w and w.id or nil
-		if id ~= state.hovered then state.hovered = id; render() end
-		return false
-	end
-	if kind == 1 then
-		if not inside_window(x, y) then return false end
-		state.pressed = true
-		local ox, oy = origin()
-		if y <= oy + ROW_H and not widget_at(x, y) then state.drag = {dx = x - ox, dy = y - oy} end
-		return true
-	end
-	if kind == 2 then
-		if not state.pressed then return false end
-		state.pressed = false
-		if state.drag then state.drag = nil; save(); return true end
-		local w = widget_at(x, y)
-		if w and w.on_click then w.on_click() end
-		return true
-	end
-	if kind == 4 or kind == 5 then
-		if not inside_window(x, y) then return false end
-		if kind == 4 then local w = widget_at(x, y); if w and w.on_right then w.on_right() end end
-		return true
-	end
-	if kind == 10 then
-		local ox, oy = origin()
-		if inside_window(x, y) and x >= ox + X_LIST and y >= oy + Y_BODY and y < oy + Y_DETAIL then
-			set_scroll(get_scroll() + (delta > 0 and -SCROLL_STEP or SCROLL_STEP)); render()
-			return true
-		end
-	end
-	return false
+	return win:mouse(kind, x, y, delta)
 end
 
 return UI
