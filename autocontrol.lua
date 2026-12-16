@@ -73,6 +73,8 @@ defaults.ui.owned_only = false
 defaults.ui.tab = 'Sets'
 defaults.ui.expanded = ''
 defaults.ui.capacity_bonus = 4    -- elemental capacity from Puppetmaster job point gifts (0-4)
+defaults.ui.show_button = true    -- the gold "Auto" One-Touch Button ([Btn] in the title bar or //acon button)
+defaults.ui.button = {x = -9999, y = -9999}   -- its spot (-9999 = the starting spot, in the row with Hub, EB2...)
 
 settings = config.load(defaults)
 
@@ -91,6 +93,7 @@ petlessZones = S{50,235,234,224,284,233,70,257,251,14,242,250,226,245,
                  26,71,244,239,238,241,256,257}
 
 function initialize()
+    ui.button_refresh()
     local player = windower.ffxi.get_player()
     if not player then
         windower.send_command('@wait 5;lua i autocontrol initialize')
@@ -385,6 +388,14 @@ windower.register_event('addon command', function(comm, ...)
             log('Capacity bonus from gifts: +' .. settings.ui.capacity_bonus)
             ui.data_changed()
         else ui.toggle() end
+    elseif comm == 'button' then
+        local v = (args[1] or ''):lower()
+        if v == 'reset' then ui.button_reset(); log('Auto button moved back to its starting spot.')
+        else
+            local on = (v == 'on') or (v ~= 'off' and settings.ui.show_button == false)
+            ui.set_button(on)
+            log('Auto button ' .. (on and 'on (click it to open the window; drag to move it).' or 'off. //acon ui still opens the window.'))
+        end
     elseif comm == 'show' then burden_hud:show()
     elseif comm == 'hide' then burden_hud:hide()
     elseif comm == 'settings' then 
@@ -404,6 +415,7 @@ windower.register_event('addon command', function(comm, ...)
         log('  8. add <slot> <attachment> - equips one attachment (deactivate first).')
         log('  9. ui - opens or closes the window (ui reset: move it back; ui capacity <0-4>: gift bonus).')
         log('  10. presets - adds any built-in sets you don\'t have (never overwrites yours).')
+        log('  11. button [on|off|reset] - the gold Auto button that opens the window ([Btn] in its title bar too).')
         log('The following all correspond to the burden display (drag it by its "Burden" title):')
         log('  fonttype <name> | fontsize <size> | pos <x> <y> | txtcolor <r> <g> <b>')
         log('  settings - shows current settings')

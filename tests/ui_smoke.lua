@@ -18,8 +18,10 @@ local saves = 0
 config = {save = function() saves = saves + 1 end}
 settings = {autosets = {default = T{}, mine = T{head = 'valoredge head', frame = 'valoredge frame', slot01 = 'attachment 1'}},
   ui = {x = 200, y = 150, font_size = 10, show_help = true, tab = 'Sets', owned_only = false, capacity_bonus = 0, expanded = 'none'}}
-windower = {add_to_chat = function() end, send_command = function() end,
-  ffxi = {get_player = function() return {main_job_id = 18, main_job = 'PUP'} end,
+os.remove('/tmp/ac_addons/linkui_buttons.txt')
+windower = {add_to_chat = function() end, send_command = function() end, addon_path = '/tmp/ac_addons/autocontrol/',
+  get_windower_settings = function() return {ui_y_res = 1080} end,
+  ffxi = {get_player = function() return {main_job_id = 18, main_job = 'PUP'} end, get_info = function() return {logged_in = true} end,
     get_mjob_data = function() return {name = 'Auto', head = 8193, frame = 8224, attachments = {8449}, available_heads = {8193},
       available_frames = {8224}, available_attachments = {8449, 8450}} end}}
 local UI = require('ui')
@@ -46,4 +48,30 @@ UI.mouse(1, 210, 155); UI.mouse(0, 230, 175); UI.mouse(2, 230, 175)
 check(settings.ui.x == 220 and settings.ui.y == 170 and saves > before, 'drag moves and saves')
 click('close')
 check(not UI.is_open() and not UI.widget('row1').box._shown, 'close hides')
+
+-- One-Touch Button ("Auto") and the [Btn] toggle
+do
+  local function dock() local f = io.open('/tmp/ac_addons/linkui_buttons.txt'); if not f then return '' end; local t = f:read('*a'); f:close(); return t end
+  local cfg = settings.ui
+  cfg.show_button = true; cfg.button = {x = -9999, y = -9999}
+  UI.button_refresh()
+  local b = UI.button.win:get('b')
+  check(UI.button:is_shown() and b.label._text:find('Auto'), 'Auto button shown')
+  check(cfg.button.x == 460 and cfg.button.y == 740 and b.w == 46 and b.h == 20 and b.center, 'starts at x 460, 46x20, centered')
+  check(dock():find('\nAuto 460 740 46 20\n'), 'in the button dock')
+  if UI.is_open() then UI.close() end
+  UI.mouse(0, 470, 750); UI.mouse(1, 470, 750); UI.mouse(2, 470, 750)
+  check(UI.is_open(), 'clicking the Auto button opens the window')
+  UI.mouse(1, 470, 750); UI.mouse(2, 470, 750)
+  check(not UI.is_open(), 'clicking again closes it')
+  UI.open()
+  local ob, owned, hb = UI.widget('otbtn'), UI.widget('owned'), UI.widget('helpbtn')
+  check(owned.x + owned.w <= ob.x - 4 and ob.x + ob.w <= hb.x, '[Btn] between owned and [?], no overlap')
+  check(ob.label._text:find('255,215,120'), '[Btn] gold while on')
+  click('otbtn')
+  check(cfg.show_button == false and not UI.button:is_shown() and not dock():find('\nAuto '), '[Btn] turns the button off')
+  check(ob.label._text:find('150,158,172'), '[Btn] dim while off')
+  click('otbtn')
+  check(cfg.show_button == true and UI.button:is_shown(), '[Btn] turns it back on')
+end
 print(fails == 0 and 'ALL PASS' or fails .. ' FAILED')

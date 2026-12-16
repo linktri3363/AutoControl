@@ -7,6 +7,8 @@ Based on AutoControl by Nitrous (Ricky Gall) and Nifim, from the official Window
 **Abbreviations:** `//acon`, `//autocontrol`
 
 ## The window (`//acon ui`)
+Open it with `//acon ui` or the gold **Auto** One-Touch Button (bottom-left, in the row with the Hub, EB2, SB, Trust and DI buttons). Drag the button anywhere; drop it near another of those buttons and it snaps flush beside, above or below it. **[Btn]** in the window's title bar turns it on or off.
+
 - **Left: the editor.** Head, frame, the 12 slots and elemental capacity. It starts as what your automaton
   has on. Click a slot to clear it.
   - **Equip on automaton** puts the editor's setup on (deactivating first if your automaton is out, then
@@ -30,6 +32,7 @@ warned about, but not blocked, since the game has the final say.
 | Command | What it does |
 |---|---|
 | `help` | Show this list |
+| `button [on\|off\|reset]` | The gold Auto One-Touch Button: turn it on/off, or put it back at its starting spot |
 | `setlist` | List your saved automaton sets |
 | `saveset <name>` | Save the current head, frame and attachments as `<name>` |
 | `equipset <name>` (or `equip`, `e`) | Equip `<name>`. Deactivates the automaton first if it's out, then reactivates it |

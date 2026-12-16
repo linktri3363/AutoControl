@@ -347,7 +347,10 @@ local function build()
 	built = true
 	add('bg', 0, 0, W, 10, {color = C.window, label = false})
 	add('title', 0, Y_TITLE, W, ROW_H, {color = C.bar})
-	add('owned', W - 56 - 100, Y_TITLE + 2, 100, ROW_H - 4, {text_dy = 1, on_click = toggle_owned})
+	add('owned', W - 90 - 100, Y_TITLE + 2, 100, ROW_H - 4, {text_dy = 1, on_click = toggle_owned})
+	-- [Btn]: turns the One-Touch Button on or off ("owned" sits left of it)
+	add('otbtn', W - 86, Y_TITLE + 2, 30, ROW_H - 4, {text = 'Btn', center = true, on_click = function()
+		UI.set_button(cfg.show_button == false) end})
 	add('helpbtn', W - 52, Y_TITLE + 2, 22, ROW_H - 4, {text = '?', text_dy = 1, on_click = toggle_help})
 	add('close', W - 26, Y_TITLE + 2, 22, ROW_H - 4, {text = 'X', text_dy = 1, on_click = function() UI.close() end})
 
@@ -485,6 +488,9 @@ render = function()
 	for _, id in ipairs({'equip', 'save', 'revert', 'helpbtn', 'close'}) do
 		set_color(by_id[id], win.hovered == id and C.hover or (id == 'equip' and C.go or C.button))
 	end
+	-- [Btn]: gold when the One-Touch Button is on, dim when it's off
+	win:set_text('otbtn', (cfg.show_button ~= false and ui.GOLD or ui.DIM) .. 'Btn')
+	set_color(by_id.otbtn, win.hovered == 'otbtn' and C.hover or C.button)
 
 	for k, tab in ipairs(TABS) do
 		local wdg = by_id['tab' .. k]
@@ -559,6 +565,7 @@ render = function()
 			local id = slot == 'head' and draft.head or (slot == 'frame' and draft.frame or draft.slots[tonumber(slot)])
 			if id then detail = detail_part(parts.by_id[id]) .. (tonumber(slot) and (DIM .. '\nClick to clear this slot.') or '') end
 		elseif h == 'equip' then detail = DIM .. 'Put the editor\'s setup on your automaton (deactivates it first if it\'s out).'
+		elseif h == 'otbtn' then detail = DIM .. 'Turn the gold Auto One-Touch Button on or off (it opens this window; drag it anywhere).'
 		elseif h == 'save' then detail = DIM .. (draft.from and ('Overwrite the saved set "' .. draft.from .. '" with the editor.') or 'Equip it, then //acon saveset <name> to save a new set.')
 		elseif h == 'revert' then detail = DIM .. 'Reset the editor to what your automaton has on.' end
 	end
@@ -571,6 +578,29 @@ end
 -- Open / close / refresh
 --------------------------------------------------------------------------------------------------
 function UI.init(ui_settings) cfg = ui_settings end
+
+--------------------------------------------------------------------------------------------------
+-- One-Touch Button: the gold "Auto" button that opens/closes this window. Same look as the Hub,
+-- EB2, SB, Trust and DI buttons; drag it anywhere, drop it near another one to snap to it.
+-- The [Btn] toggle in the title bar (or //acon button) turns it on or off.
+--------------------------------------------------------------------------------------------------
+local otb = ui.launcher{
+	name = 'Auto', label = 'Auto', default_x = 460,
+	pos = function() return cfg and cfg.button end,
+	set_pos = function(p) if cfg then cfg.button = p end end,
+	enabled = function() return (cfg and cfg.show_button ~= false) == true end,
+	on_click = function() UI.toggle() end,
+	save = function() save() end,
+}
+UI.button = otb
+function UI.button_refresh() otb:refresh() end
+function UI.button_reset() otb:reset() end
+function UI.set_button(on)
+	cfg.show_button = on
+	save()
+	otb:refresh()
+	if state.open then render() end
+end
 
 function UI.refresh()
 	owned_cache = nil
@@ -626,6 +656,7 @@ wheel = function(x, y, delta)
 end
 
 function UI.mouse(kind, x, y, delta)
+	if otb:mouse(kind, x, y, delta) then return true end
 	if not state.open then return false end
 	return win:mouse(kind, x, y, delta)
 end
