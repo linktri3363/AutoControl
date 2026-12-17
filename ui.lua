@@ -405,10 +405,10 @@ local function build()
 	add('thumb', X_LIST + LIST_W - BAR_W, Y_BODY, BAR_W, 10, {color = C.thumb, label = false})
 	add('detail', PAD, Y_DETAIL, W - 2 * PAD, DETAIL_H, {color = C.slot})
 	add('help', PAD, Y_HELP, W - 2 * PAD, HELP_H, {color = C.help, visible = function() return cfg.show_help end, text =
-		DIM .. 'Left: your automaton. Change it, then press Equip (or Save to update its set).\n' ..
-		'Attachments: click to add or remove. Click a slot on the left to clear it.\n' ..
-		'Sets: open one to Equip it or load it into the editor. Right-click: all.\n' ..
-		'[Owned] hides parts you don\'t have. [?] hides this help.'})
+		wrap(DIM .. 'Left: your automaton. Change it, then Equip. Save updates its set.\n' ..
+		'Attachments: click to add or remove. Click a left slot to clear it.\n' ..
+		'Sets: open one to Equip it or edit it. Right-click: open/close all.\n' ..
+		'[Owned] hides parts you don\'t have. [?] hides this help.', chars(W - 2 * PAD), 4)})
 end
 
 --------------------------------------------------------------------------------------------------
