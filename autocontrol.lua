@@ -92,6 +92,8 @@ petlessZones = S{50,235,234,224,284,233,70,257,251,14,242,250,226,245,
                  237,249,131,53,252,231,236,246,232,240,247,243,223,248,230,
                  26,71,244,239,238,241,256,257}
 
+hud_wanted = false   -- you asked for the burden display (//acon show) this session
+
 function initialize()
     ui.button_refresh()
     local player = windower.ffxi.get_player()
@@ -109,12 +111,9 @@ function initialize()
         playermob = windower.ffxi.get_mob_by_index(player.index)
     end
 
-    if mjob_id == 18 then
-        if playermob.pet_index then
-            if settings.burdentracker then
-                burden_hud:show()
-            end
-        end
+    -- The burden display stays hidden until you ask for it (//acon show).
+    if mjob_id == 18 and playermob.pet_index and settings.burdentracker and hud_wanted then
+        burden_hud:show()
     end
 end
 
@@ -396,8 +395,8 @@ windower.register_event('addon command', function(comm, ...)
             ui.set_button(on)
             log('Auto button ' .. (on and 'on (click it to open the window; drag to move it).' or 'off. //acon ui still opens the window.'))
         end
-    elseif comm == 'show' then burden_hud:show()
-    elseif comm == 'hide' then burden_hud:hide()
+    elseif comm == 'show' then hud_wanted = true; burden_hud:show()
+    elseif comm == 'hide' then hud_wanted = false; burden_hud:hide()
     elseif comm == 'settings' then 
         log('BG: R: '..settings.bg.red..' G: '..settings.bg.green..' B: '..settings.bg.blue)
         log('Font: '..settings.text.font..' Size: '..settings.text.size)
@@ -419,7 +418,7 @@ windower.register_event('addon command', function(comm, ...)
         log('The following all correspond to the burden display (drag it by its "Burden" title):')
         log('  fonttype <name> | fontsize <size> | pos <x> <y> | txtcolor <r> <g> <b>')
         log('  settings - shows current settings')
-        log('  show/hide - toggles visibility of the tracker so you can make changes.')
+        log('  show/hide - shows or hides the burden display (hidden until you show it).')
     end
 end)
 
@@ -440,7 +439,7 @@ end)
 
 windower.register_event("job change", function(main_job_id)
     if main_job_id ~= 18 and ui.is_open() then ui.close() end
-    if main_job_id == 18 and settings.burdentracker then
+    if main_job_id == 18 and settings.burdentracker and hud_wanted then
         burden_hud:show()
     else
         burden_hud:hide()

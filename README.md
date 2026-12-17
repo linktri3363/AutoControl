@@ -55,7 +55,7 @@ when you can overload and red above 33%. Drag it by its **Burden** title.
 | `fonttype <name>`, `fontsize <size>`, `pos <x> <y>` | Font (default Grammara), size (default 8) and position |
 | `txtcolor <r> <g> <b>` | Color for numbers with no overload risk |
 | `settings` | Show the current settings |
-| `show` / `hide` | Show or hide the tracker |
+| `show` / `hide` | Show or hide the tracker (it stays hidden until you show it) |
 
 ## Fixed from the original
 - Equipping no longer crashes when your automaton or the set has an empty slot or no head/frame.
